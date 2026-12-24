@@ -251,9 +251,21 @@ h1 {
     inset 0 2px #ffffff52;
 }
 #swatches button[aria-pressed="true"] {
-  outline: 3px solid white;
-  outline-offset: 2px;
   transform: scale(1.05);
+}
+/* Selection stays inside the jersey even while another button has focus. */
+#swatches button[aria-pressed="true"]::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid #1d143e;
+}
+:is(#nav, #welcome, #modal) button:focus-visible {
+  box-shadow: 0 0 0 3px #1d143e;
+  outline: 3px solid white;
+  outline-offset: 3px;
 }
 .gold {
   background: linear-gradient(#ffe365, #ffca36);

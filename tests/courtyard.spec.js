@@ -186,3 +186,41 @@ for (const mobile of [true, false]) {
     },
   );
 }
+
+test("keyboard focus stays distinct from jersey selection", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#play")).toBeEnabled({ timeout: 25000 });
+  const tab = async (target, key = "Tab") => {
+    await page.keyboard.press(key);
+    await expect(target).toBeFocused();
+    await expect(target).toHaveCSS("outline-style", "solid");
+    await expect(target).toHaveCSS("outline-color", "rgb(255, 255, 255)");
+    await expect(target).toHaveCSS("box-shadow", /rgb\(29, 20, 62\).*3px/);
+  };
+  await page.locator("#about").focus();
+  await tab(page.locator("#prev"));
+  await tab(page.locator("#next"));
+  await tab(page.locator("#editName"));
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#nameInput")).toBeFocused();
+  await tab(page.locator("#close"), "Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#nameInput")).toBeFocused();
+  await tab(page.locator("#rollName"));
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#editName")).toBeFocused();
+
+  const jerseys = page.locator("#swatches button");
+  const selected = page.locator('#swatches [aria-pressed="true"]');
+  for (const jersey of await jerseys.all()) {
+    await tab(jersey);
+    await expect(selected).toHaveCount(1);
+    expect(
+      await selected.evaluate((el) => getComputedStyle(el, "::after").content),
+    ).not.toBe("none");
+  }
+  await tab(page.locator("#play"));
+  await tab(jerseys.last(), "Shift+Tab");
+});
