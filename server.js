@@ -1,7 +1,7 @@
 import { playerKey, Scoreboard } from "./scoreboard.js";
 import { checkName } from "./nickname.js";
 import { DurableObject } from "cloudflare:workers";
-import { clamp, player, ball, fire, step, updateBall } from "./game.js";
+import { clamp, jump, player, ball, fire, step, updateBall } from "./game.js";
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
@@ -32,7 +32,7 @@ export class Courtyard extends DurableObject {
     this.balls = [ball(0), ball(1)];
     this.total = [0, 0];
     this.next = 1;
-    this.board = new Scoreboard(ctx.storage.sql);
+    this.board = new Scoreboard(ctx.storage.sql, env.FOUNDER_ENTRY);
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -55,7 +55,7 @@ export class Courtyard extends DurableObject {
     p.window = now;
     p.n = 0;
     p.x = ((id % 5) - 2) * 0.86;
-    p.z += id % 3;
+    p.z += 2.55 + (id % 3) * 0.55;
     this.people.set(id, p);
     this.sockets.set(id, ws);
     const leave = () => this.leave(id);
@@ -108,9 +108,14 @@ export class Courtyard extends DurableObject {
         this.publish();
         return;
       }
-      if (!Array.isArray(d) || d.length !== 4 || !d.every(Number.isFinite))
+      if (
+        !Array.isArray(d) ||
+        (d.length !== 4 && d.length !== 5) ||
+        !d.every(Number.isFinite)
+      )
         return;
-      const [dx, dz, shot, emote] = d;
+      const [dx, dz, shot, emote, leap] = d;
+      if (leap === 1) jump(p);
       p.dx = clamp(dx || 0, -1, 1);
       p.dz = clamp(dz || 0, -1, 1);
       if (shot >= 0 && shot <= 1) {
@@ -135,10 +140,10 @@ export class Courtyard extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
   personalScore(p) {
-    const { number, points, hoops } = p;
+    const { number, points, hoops, bonus } = this.board.display(p);
     this.sockets.get(p.id)?.send(
       JSON.stringify({
-        profile: { number, points, hoops, persistent: !!p.key },
+        profile: { number, points, hoops, bonus, persistent: !!p.key },
       }),
     );
   }
@@ -191,8 +196,10 @@ export class Courtyard extends DurableObject {
         p.dx,
         p.dz,
         now < p.emoteUntil ? p.emote : 0,
-        p.points,
+        this.board.display(p).points,
         p.name,
+        p.y,
+        p.vy,
       ]);
     }
     const balls = this.balls.map((b) => {

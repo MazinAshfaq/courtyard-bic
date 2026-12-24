@@ -1,12 +1,12 @@
-# Courtyard
+# Backyard
 
-[Play Courtyard](https://mazinashfaq.com) · [Pick a first issue](https://github.com/MazinAshfaq/courtyard-bic/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Contribute](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
+[Play Backyard](https://mazinashfaq.com) · [Pick a first issue](https://github.com/MazinAshfaq/courtyard-bic/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Contribute](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
-One public 3D playground with a basketball hoop, a soccer goal and space to hang out. Pick a look, run up to a ball and help the whole courtyard score. A personal project by Mazin Ashfaq for the Bentonville Islamic Center youth community.
+One public 3D playground with a basketball hoop, a soccer goal and space to hang out. Pick a look, run up to a ball and help the whole backyard score. A personal project by Mazin Ashfaq for the Bentonville Islamic Center youth community.
 
-The layout is a playable interpretation of [BIC backyard Proposal 2](https://bic-backyard.mangodev.io/#proposal-2). The pitch is on the left, the hoop is in the middle and the playset is on the right. Dimensions and scenery are stylized. The concept is still a proposal.
+The game adapts the [BIC backyard site plan](https://bic-backyard.mangodev.io/). Play soccer in the long left field or shoot on the central pad. Run past the playhouse, follow the back path around the guardrail and explore the garden in the lower yard. The layout is a game concept with stylized dimensions.
 
-![The sunset courtyard with a basketball half court, a soccer goal and a jersey picker](docs/courtyard.jpg)
+![The sunset backyard with a basketball half court, a soccer goal and a jersey picker](docs/courtyard.jpg)
 
 ## Play with a friend
 
@@ -19,9 +19,15 @@ Open the game on two devices. Both players enter the same lobby. The live court 
 | Shoot or kick    | Tap the right button up close | Tap Space up close           |
 | Take a long shot | Hold, release in green        | Hold Space, release in green |
 | Wave or cheer    | Tap a reaction                | 1–4                          |
+| Jump             | Tap Jump                      | J or Space without a ball    |
+| Backyard map     | Tap the map icon              | M                            |
 | Leaderboard      | Tap the trophy                | L                            |
 
-Aim is automatic. Keep the ball on its court. After ten seconds of possession it returns for someone else. Each basket or goal earns a point. The top bar shows the group's score for the current lobby. Tap it to see the all-time top ten and your own total. Personal scores stay when everyone leaves.
+Aim is automatic. Keep the ball on its court. After ten seconds of possession it returns for someone else. Each basket or goal earns a point. The top bar shows the group's score for the current lobby. Tap it to see the all-time top ten and your own total. Personal scores stay when everyone leaves. A star on the founder’s leaderboard row marks a playful launch bonus. The database keeps earned points separate. Forks can omit `FOUNDER_ENTRY` to turn the bonus off.
+
+Use the map to find friends. The gold marker shows your position. You can land on the guardrail, playhouse deck and slide.
+
+![Backyard map with the tree bed, entry, deck, back path, lower lawn and garden](docs/map.jpg)
 
 ## Play locally
 
@@ -40,6 +46,7 @@ Open the local address Wrangler prints in two WebGL 2 browser tabs. Rebuild afte
 
 | Files                             | Purpose                                                            |
 | --------------------------------- | ------------------------------------------------------------------ |
+| `yard.js` and `map.js`            | Yard layout, collision surfaces, terrain drawing and live map      |
 | `art.js`                          | Three.js scene, original characters, balls and procedural textures |
 | `public/` and `client.js`         | Interface, touch and keyboard controls, camera, networking         |
 | `game.js` and `nickname.js`       | Shared physics and public name rules                               |

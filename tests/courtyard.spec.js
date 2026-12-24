@@ -49,20 +49,25 @@ test("two public players can wave, pick up balls, score and leave", async ({
     await expect.poll(() => b.me()?.[10]).toBe("");
     expect(b.rejected).toBe(true);
     b.w.send(JSON.stringify({ name: "MidGame" }));
+    a.w.send(JSON.stringify([0, 0, -1, 0, 1]));
+    await expect
+      .poll(() => b.world.people.find((row) => row[0] === a.id)?.[11])
+      .toBeGreaterThan(0.8);
+    await expect.poll(() => a.me()?.[11]).toBe(0);
     a.action(0, 0, -1, 1);
     await expect
       .poll(() => b.world.people.find((v) => v[0] === a.id)?.[8])
       .toBe(1);
     expect(b.world.people.find((v) => v[0] === a.id)[10]).toBe("SunnyOwl");
-    await Promise.all([a.run(8, 1.6), b.run(-8, 1.6)]);
+    await Promise.all([a.run(6, 1.6), b.run(-9, -2)]);
     expect(a.world.balls[0][3]).toBe(a.id);
     expect(b.world.balls[1][3]).toBe(b.id);
-    await Promise.all([a.run(8, -2), b.run(-8, -2)]);
+    await Promise.all([a.run(6, -2), b.run(-9, -15)]);
     a.action(0, 0, 0);
     b.action(0, 0, 0);
     await expect.poll(() => a.world.total).toEqual([1, 1]);
     await expect.poll(() => b.me()[9]).toBe(1);
-    expect(a.me()[9]).toBe(1);
+    await expect.poll(() => a.me()[9]).toBe(1);
     expect(a.world.people.find((v) => v[0] === b.id)[10]).toBe("");
     await expect
       .poll(
@@ -128,6 +133,10 @@ for (const mobile of [true, false]) {
       try {
         await page.goto(baseURL);
         await expect(page.locator("#play")).toBeEnabled({ timeout: 25000 });
+        await expect(page.locator("h1")).toHaveText("Backyard");
+        await button("#previewMap");
+        await expect(page.locator("#map")).toBeVisible();
+        await button("#closeMap");
         await button("#next");
         await button("#swatches button:nth-child(3)");
         await button("#editName");
@@ -152,6 +161,11 @@ for (const mobile of [true, false]) {
           await page.keyboard.press("1");
         }
         await expect(page.locator(".tag.react")).toHaveText("👋");
+        await button("#openMap");
+        await expect(page.locator("#location")).toContainText("You");
+        await button("#closeMap");
+        if (mobile) await button("#jump");
+        else await page.keyboard.press("j");
         await button("#score");
         await expect(page.locator("#leaderboard")).toBeVisible();
         await expect(page.locator("#personal")).toContainText("0 points");

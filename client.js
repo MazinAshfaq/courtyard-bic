@@ -1,3 +1,5 @@
+import { surfaceAt, heightAt, zoneAt } from "./yard.js";
+import { mapBase, mapPlayers } from "./map.js";
 import { checkName, suggestName } from "./nickname.js";
 import * as T from "three";
 import {
@@ -46,7 +48,7 @@ renderer.autoClear = false;
 scene.fog = new T.FogExp2(0xca7e9f, 0.014);
 light(scene);
 light(preview);
-park(scene);
+const canopy = park(scene);
 const stand = stage(preview);
 let hero;
 const balls = [0, 1].map((k) => {
@@ -150,6 +152,7 @@ function renderBoard() {
     " 🏀   " +
     (points - hoops) +
     " ⚽";
+  $("bonusInfo").hidden = !ranking.some((r) => r.bonus);
   $("noScores").hidden = ranking.length > 0;
   $("forget").hidden =
     !profile?.persistent || !profile?.number || !$("confirmForget").hidden;
@@ -157,7 +160,7 @@ function renderBoard() {
     ? "Your score stays when you leave. Come back in this browser on this site. Clearing site data loses access to your entry."
     : "Playing for this session only. To save scores, use one tab and allow site storage.";
   let rank = 0;
-  const rows = ranking.map(({ number, nickname, points, hoops }, i) => {
+  const rows = ranking.map(({ number, nickname, points, hoops, bonus }, i) => {
     if (!i || ranking[i - 1].points !== points) rank = i + 1;
     const mine = number === profile?.number;
     const row = document.createElement("tr");
@@ -166,7 +169,7 @@ function renderBoard() {
       nickname && (mine || !$("quiet").checked) ? nickname + " " : "";
     for (const value of [
       rank,
-      name + "#" + number + (mine ? " (you)" : ""),
+      name + "#" + number + (mine ? " (you)" : "") + (bonus ? " ★" : ""),
       hoops,
       points - hoops,
       points,
@@ -314,7 +317,7 @@ function pos() {
     Math.round(clamp(z, -1, 1) * 16) / 16,
   ];
 }
-function send(shot = -1, emote = 0, force = false) {
+function send(shot = -1, emote = 0, force = false, leap = 0) {
   if (!live || sock?.readyState !== 1) return;
   const move = pos(),
     now = performance.now(),
@@ -325,7 +328,7 @@ function send(shot = -1, emote = 0, force = false) {
   }
   lastInput = now;
   lastMove = key;
-  sock.send(JSON.stringify([...move, shot, emote]));
+  sock.send(JSON.stringify([...move, shot, emote, leap]));
 }
 function clearInput() {
   keys.clear();
@@ -335,6 +338,13 @@ function clearInput() {
   $("meter").hidden = true;
   send(-1, 0, true);
 }
+function leap() {
+  if (live && !modal.open && !$("map").open) send(-1, 0, true, 1);
+}
+$("jump").onpointerdown = leap;
+$("jump").onclick = (e) => {
+  if (e.detail === 0) leap();
+};
 function startShot() {
   if (!live || heldAt !== null) return;
   if (possess < 0) {
@@ -373,6 +383,7 @@ function leave() {
   profile = null;
   ranking = [];
   if (modal.open) modal.close();
+  if ($("map").open) $("map").close();
   $("leaderboard").hidden = true;
   $("ranks").replaceChildren();
   if (sock) {
@@ -472,7 +483,7 @@ function join() {
     leave();
     announce(
       e.code === 4001
-        ? "The courtyard is full. Try again in a bit."
+        ? "The backyard is full. Try again in a bit."
         : "You left the lobby. Join again whenever you like.",
     );
   };
@@ -480,14 +491,28 @@ function join() {
 $("play").onclick = join;
 function sync({ people, balls: bb, total }) {
   const old = new Set(actors.keys());
-  for (const [id, a, c, x, z, yaw, dx, dz, emote, points, name] of people) {
+  for (const [
+    id,
+    a,
+    c,
+    x,
+    z,
+    yaw,
+    dx,
+    dz,
+    emote,
+    points,
+    name,
+    y = 0,
+    vy = 0,
+  ] of people) {
     old.delete(id);
     if (!actors.has(id)) {
       const model = person(scene, a, c),
         tag = document.createElement("div");
       tag.className = "tag";
       $("tags").append(tag);
-      model.root.position.set(x, 0, z);
+      model.root.position.set(x, y, z);
       actors.set(id, {
         model,
         shade: shadow(scene, 0.64),
@@ -497,7 +522,7 @@ function sync({ people, balls: bb, total }) {
       });
     }
     const p = actors.get(id);
-    Object.assign(p, { x, z, yaw, dx, dz, emote, points });
+    Object.assign(p, { x, y, z, vy, yaw, dx, dz, emote, points });
     const label =
       id === myId
         ? name || "You"
@@ -536,7 +561,42 @@ function sync({ people, balls: bb, total }) {
   $("goals").textContent = total[1];
   $("online").textContent = people.length + " online";
 }
+mapBase($("plan"));
+const atlas = $("map");
+function updateMap() {
+  mapPlayers($("dots"), actors, myId, balls);
+  const p = actors.get(myId);
+  const where = p
+    ? "●  You   /   " + zoneAt(p.x, p.z)
+    : "Start at the entry between the tree bed and deck";
+  if ($("location").textContent !== where) $("location").textContent = where;
+}
+function viewMap() {
+  clearInput();
+  updateMap();
+  atlas.showModal();
+  atlas.scrollTop = 0;
+}
+$("previewMap").onclick = $("openMap").onclick = viewMap;
+$("closeMap").onclick = () => atlas.close();
+atlas.onclick = (e) => {
+  if (e.target === atlas) atlas.close();
+};
 document.addEventListener("keydown", (e) => {
+  if (atlas.open) {
+    if (!e.repeat && e.key.toLowerCase() === "m") atlas.close();
+    return;
+  }
+  if (
+    !modal.open &&
+    !e.repeat &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    e.key.toLowerCase() === "m"
+  ) {
+    viewMap();
+    return;
+  }
   if (modal.open || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (!live) {
@@ -548,7 +608,8 @@ document.addEventListener("keydown", (e) => {
   }
   if (k.startsWith("arrow") || k === " ") e.preventDefault();
   if (e.repeat) return;
-  if (k === " ") startShot();
+  if (k === "j" || (k === " " && possess < 0)) leap();
+  else if (k === " ") startShot();
   else if (/^[1-4]$/.test(k)) send(-1, +k);
   else if (k === "l") showBoard();
   else if (k === "escape") show(false);
@@ -622,13 +683,14 @@ function frame(t, dt) {
   const input = pos();
   if (live) {
     send();
+    if (atlas.open) updateMap();
     for (const [id, p] of actors) {
       const me = id === myId,
         o = p.model.root,
         v = o.position;
       const [dx, dz] = me ? input : [p.dx, p.dz];
       if (me) {
-        const next = { x: v.x, z: v.z };
+        const next = { x: v.x, z: v.z, y: p.y, vy: p.vy };
         step(next, dx, dz, dt);
         v.x = next.x;
         v.z = next.z;
@@ -636,13 +698,22 @@ function frame(t, dt) {
       const mix = 1 - Math.exp(-dt * (me && (dx || dz) ? 5 : 17));
       v.x += (p.x - v.x) * mix;
       v.z += (p.z - v.z) * mix;
+      v.y += (p.y - v.y) * (1 - Math.exp(-22 * dt));
       const rot = (dx || dz ? Math.atan2(dx, dz) : p.yaw) - o.rotation.y;
       o.rotation.y +=
         Math.atan2(Math.sin(rot), Math.cos(rot)) * (1 - Math.exp(-dt * 16));
       p.run += (Math.min(1, Math.hypot(dx, dz)) - p.run) * mix;
       p.shot = Math.max(0, p.shot - dt);
-      p.model.animate(t, p.run, p.emote === 1 || p.emote === 4, p.shot * 2.2);
-      p.shade.position.set(v.x, 0.024, v.z);
+      p.model.animate(
+        t,
+        p.run,
+        p.emote === 1 || p.emote === 4,
+        p.shot * 2.2,
+        clamp(Math.abs(p.vy) * 0.14 + (Math.abs(p.vy) > 0.2 ? 0.42 : 0), 0, 1),
+      );
+      const floor = surfaceAt(v.x, v.z);
+      p.shade.position.set(v.x, floor + 0.036, v.z);
+      p.shade.material.opacity = 0.23 / (1 + Math.max(0, v.y - floor) * 0.8);
     }
     const p = actors.get(myId);
     if (!p) return;
@@ -653,14 +724,17 @@ function frame(t, dt) {
     const reach = portraitMode
       ? 13.3
       : Math.max(11.85, 12.6 / Math.sqrt(aspect));
-    const x = v.x * (portraitMode ? 0.92 : 0.81),
-      z = v.z * 0.76;
-    camera.position.set(x, reach, z + reach * 0.94);
-    camera.lookAt(x, 0.6, z - 2.55);
+    const x = v.x - clamp(v.x * (portraitMode ? 0.065 : 0.12), -1.55, 1.55),
+      z = v.z;
+    const base = heightAt(v.x);
+    const level = base + (v.y - base) * 0.42;
+    canopy.visible = !(v.x > 12.75 && v.x < 18.36 && v.z < -0.55 && v.z > -12);
+    camera.position.set(x, level + reach, z + reach * 0.94);
+    camera.lookAt(x, level + 0.6, z - 2.1);
     camera.updateMatrixWorld();
     for (const a of actors.values()) {
       vec.copy(a.model.root.position);
-      vec.y = 3.03;
+      vec.y += 3.03;
       vec.project(camera);
       a.tag.style.transform =
         "translate(-50%,-100%) translate(" +
@@ -701,19 +775,29 @@ function frame(t, dt) {
               ? "↑"
               : "↓");
     }
-    if (v.x > 17.5) hint = "← Courts   ·   Playground   ·   Say salam!";
+    const zone = zoneAt(v.x, v.z);
+    if (possess < 0) {
+      if (zone === "Playground") hint = "Playground   ·   Jump on the fort!";
+      if (zone === "Back path") hint = "← Courts   ·   Lower yard →";
+      if (zone === "Lower yard" || zone === "Garden")
+        hint = zone + "   ·   ↖ Back path";
+      if (zone === "Wooden deck") hint = "Wooden deck   ·   ↑ Courts";
+      if (zone === "Upper yard" && v.x > 11)
+        hint = "← Courts   ·   Back path ↖";
+    }
     if ($("hint").textContent !== hint) $("hint").textContent = hint;
     $("shoot").textContent = possess < 0 ? "Wave" : action;
   } else {
+    canopy.visible = true;
     camera.fov = 48;
     camera.updateProjectionMatrix();
     const mobile = Math.max(0, 1.47 / camera.aspect - 1) * 14;
     camera.position.set(
-      portraitMode ? 0 : 0.55,
-      6.65 + mobile * 0.33,
-      20.5 + mobile * 0.9,
+      portraitMode ? 0 : 0.5,
+      7.5 + mobile * 0.34,
+      19.55 + mobile * 0.91,
     );
-    camera.rotation.set(-0.144 - Math.min(0.139, mobile * 0.004), 0, 0);
+    camera.rotation.set(-0.186 - Math.min(0.139, mobile * 0.004), 0, 0);
     hero.root.rotation.y = 0.13 * Math.sin(t * 0.98) - 0.14;
     hero.animate(t, 0, t % 8 > 6.65);
   }
@@ -721,7 +805,8 @@ function frame(t, dt) {
     if (live) {
       const marker = $("dir" + index);
       vec.copy(b.mesh.position).project(camera);
-      marker.hidden = b.taken || Math.abs(vec.x) < 0.91;
+      marker.hidden =
+        b.taken || Math.abs(vec.x) < 0.91 || actors.get(myId)?.x > 13;
       if (!marker.hidden) {
         marker.textContent =
           vec.x < 0

@@ -1,3 +1,5 @@
+import { drawYard } from "./map.js";
+import { heightAt } from "./yard.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -315,16 +317,19 @@ export function person(scene, a, c) {
   return {
     root,
     head,
-    animate(t, run, wave, shot = 0) {
+    animate(t, run, wave, shot = 0, air = 0) {
       const st = Math.sin(t * 12) * run;
       body.position.y = 0.02 * Math.sin(2.7 * t) + 0.073 * Math.abs(st);
       head.rotation.z = 0.035 * Math.sin(t * 1.9);
       head.rotation.y = 0.062 * Math.sin(t * 1.25);
       limbs.forEach((v, i) => {
         const sign = i < 2 ? -1 : 1;
-        v.rotation.x = (i % 2 ? -0.58 : 0.76) * st * sign;
+        v.rotation.x =
+          (i % 2 ? -0.58 : 0.76) * st * sign +
+          (i % 2 ? 0 : (i === 0 ? -0.7 : 0.45) * air);
         if (i % 2)
-          v.rotation.z = sign * (0.21 + 0.025 * Math.sin(3 * t) + shot * 2.15);
+          v.rotation.z =
+            sign * (0.21 + 0.025 * Math.sin(3 * t) + shot * 2.15 + air * 1.34);
       });
       if (wave) limbs[3].rotation.z = 2.29 + 0.34 * Math.sin(t * 12);
     },
@@ -480,77 +485,6 @@ export function sky() {
   t.colorSpace = T.SRGBColorSpace;
   return t;
 }
-function courtTexture() {
-  return paint(3072, 1792, (c, w, h) => {
-    c.scale(w / 36, h / 21);
-    c.translate(18, 10.5);
-    const rect = (color, x, z, s, d) => {
-      c.fillStyle = color;
-      c.fillRect(x, z, s, d);
-    };
-    rect("#938781", -18, -11, 36, 22);
-    for (let i = -18; i < 18; i++)
-      for (let j = -11; j < 11; j++)
-        rect(
-          (i + j) % 2 ? "#ffffff09" : "#1309410c",
-          i + 0.012,
-          j + 0.012,
-          0.976,
-          0.976,
-        );
-    c.lineWidth = 0.106;
-    c.strokeStyle = "#fff2d9";
-    c.lineCap = "round";
-    const circle = (x, z, r, s = 0, e = tau, f) => {
-      c.beginPath();
-      c.arc(x, z, r, s, e);
-      if (f) {
-        c.fillStyle = f;
-        c.fill();
-      } else c.stroke();
-    };
-    const line = (x, z, X, Z) => {
-      c.beginPath();
-      c.moveTo(x, z);
-      c.lineTo(X, Z);
-      c.stroke();
-    };
-    rect("#df604f", -16.7, -8.45, 16, 17.6);
-    rect("#a04466", -15.9, -7.6, 14.4, 15.9);
-    for (let j = 0; j < 40; j++)
-      rect(
-        j % 2 ? "#ffffff09" : "#10072f07",
-        -15.9,
-        -7.6 + j * 0.397,
-        14.4,
-        0.397,
-      );
-    circle(-8, -6.5, 6.36, 0, Math.PI, "#e77957");
-    rect("#e77957", -14.36, -7.6, 12.72, 1.1);
-    rect("#964c7c", -10.5, -7.6, 5, 5.8);
-    c.strokeRect(-10.5, -7.6, 5, 5.8);
-    circle(-8, -1.8, 1.83);
-    circle(-8, -6.5, 6.36, 0, PI);
-    line(-14.36, -6.5, -14.36, -7.6);
-    line(-1.64, -6.5, -1.64, -7.6);
-    circle(-8, 8.3, 2.55, PI, tau);
-    c.strokeRect(-15.9, -7.6, 14.4, 15.9);
-    rect("#198683", 0.7, -8.45, 16, 17.6);
-    for (let j = 0; j < 8; j++)
-      rect(j % 2 ? "#3cb690" : "#34a587", 1.5, -7.6 + j * 1.9875, 14.4, 1.9875);
-    c.strokeRect(1.5, -7.6, 14.4, 15.9);
-    c.strokeRect(3.5, -7.6, 9, 4.7);
-    c.strokeRect(5, -7.6, 6, 2.1);
-    circle(8, -2.9, 1.9, 0, PI);
-    circle(8, -3.94, 0.12, 0, tau, "white");
-    circle(8.7, 8.3, 2.55, PI, tau);
-    for (const i of [-1, 1]) {
-      c.fillStyle = "#ffffe16b";
-      for (let j = -8; j < 10; j += 1.2)
-        rect("#fff8d65c", i * 0.42 - 0.024, j, 0.048, 0.64);
-    }
-  });
-}
 function mosque(g, x, y, z, s) {
   const t = group(g, x, y, z);
   t.scale.setScalar(s);
@@ -602,26 +536,26 @@ export function park(scene) {
     cream = 0xffecda,
     gold = flat(0xffdf77),
     lit = flat(0xfff7bd);
-  const court = mesh(
-    scene,
-    new T.PlaneGeometry(36, 21),
-    new T.MeshBasicMaterial({ map: courtTexture() }),
-    0,
-    0,
-    0,
-  );
-  court.rotation.x = -PI / 2;
-  court.scale.x = -1;
-  box(g, 0x463d71, 0, -0.4, 0, 36.2, 0.76, 21.1);
-  // Tall perimeter parapet and continuous distant ridge hide the sky below the arena.
-  box(g, 0x40335d, 0, -0.39, -11.5, 60, 1.69, 2);
-  box(g, 0x60436f, 0, -1.48, -19, 85, 3, 18);
-  box(g, 0x845484, 0, -4.4, -34, 115, 8, 21);
-  for (const x of [-30, 30]) box(g, 0x42315b, x, -1, 0, 24, 2, 26);
+  // A continuous sloping surface connects the upper court to the lower lawn.
+  const terrain = new T.PlaneGeometry(76, 38, 76, 1);
+  terrain.rotateX(-PI / 2);
+  terrain.translate(20, 0, -3);
+  const pos = terrain.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i)));
+  terrain.computeVertexNormals();
+  const turf = paint(3800, 1900, (c) => {
+    c.scale(50, 50);
+    c.translate(18, 22);
+    drawYard(c);
+  });
+  mesh(scene, terrain, new T.MeshBasicMaterial({ map: turf }), 0, 0, 0);
+  box(g, 0x4a855c, 19, -3.95, 0, 140, 4, 90);
+  box(g, 0x729754, 2, -1.05, -30, 90, 2.02, 16);
+  box(g, 0x729754, -28, -1.1, -2, 20, 2, 40);
   // Distant neighborhood
   for (let i = -14; i < 15; i++) {
     const x = i * 3.3,
-      z = -28 - rand() * 9,
+      z = -39 - rand() * 10,
       h = 1.1 + rand() * 3;
     box(g, 0x815583, x, h / 2 - 2, z, 3.24, h + 2, 5);
     for (let j = 0; j < 3; j++)
@@ -638,7 +572,7 @@ export function park(scene) {
             0.06,
           );
   }
-  mosque(g, 13.9, -0.66, -21, 1.11);
+  mosque(g, 22.8, -0.66, -34, 1.38);
   // The BIC proposal puts turf on the left, a hard court in the
   // middle and the existing timber playground on the right.
   const cedar = 0xb7663f,
@@ -669,12 +603,28 @@ export function park(scene) {
       box(f, rail, i, 2.58, 0.19, 0.37, 0.12, 0.37);
     }
   }
-  fence(-18, -10, 0, 48);
-  fence(-18, 10, PI / 2, 20);
-  fence(30, -10, -PI / 2, 20);
+  fence(-18, -22, 0, 50);
+  fence(-18, 12.5, PI / 2, 34.5);
+  // Cedar on the downhill edge follows the slope.
+  function gardenFence(x, z, angle, length) {
+    const f = group(g, x, heightAt(x), z);
+    f.rotation.y = angle;
+    for (let i = 0; i <= length; i += 2)
+      box(f, cedar, i, 0.76, 0, 0.16, 1.55, 0.16);
+    for (const y of [0.35, 1.23])
+      box(f, rail, length / 2, y, 0, length, 0.17, 0.15);
+  }
+  for (let i = 32; i < 42; i += 2) gardenFence(i, -22, 0, 2);
+  gardenFence(42, -22, 0, 16);
+  gardenFence(58, -22, -PI / 2, 36);
+  gardenFence(42, 14, 0, 16);
+  gardenFence(12, -15.7, 0, 20);
+  gardenFence(32, -15.7, -PI / 2, 31);
+  for (let i = 0; i < 16; i++)
+    box(g, lit, 32, 1.62, -15.7 + i * 2, 0.22, 0.14, 0.22);
   function oak(x, z, h) {
     const k = h / 7;
-    const t = group(g, x, 0, z);
+    const t = group(g, x, heightAt(x), z);
     t.scale.setScalar(k);
     cyl(t, 0x64394a, 0, 2.1, 0, 0.25, 0.49, 4.7, 8);
     for (let i = 0; i < 5; i++) {
@@ -697,45 +647,103 @@ export function park(scene) {
     ball(t, 0x55945c, -0.2, 6.58, 0, 2.19, 1.71, 2.17, 9);
     ball(t, 0x7baa5e, -1.11, 6.61, 0.74, 1.23, 1.36, 1.39, 8);
   }
-  for (const x of [-23, -18, -10, -6, 1, 22, 26, 31])
-    oak(x, -13 - rand() * 3, 4 + rand() * 3.5);
-  for (const x of [-20.3, 32])
-    for (const z of [-7, 1, 7]) oak(x, z, 7 + rand() * 2);
-  // Mulch and deck boards. The open strip in front of the playset is walkable.
-  box(g, 0xe3a661, 24, -0.068, 0, 12, 0.16, 21);
-  for (let i = 0; i < 150; i++) {
+  for (const x of [-23, -17, -11, -4, 1, 9, 30, 37, 46, 54, 59])
+    oak(x, -25 - rand() * 3, 4.6 + rand() * 4);
+  for (const x of [-20.3, 61])
+    for (const z of [-18, -10, -4, 3, 10]) oak(x, z, 7 + rand() * 2);
+  for (const x of [-15.8, -11.7, -7.55]) oak(x, 10.6, 3.18 + rand() * 0.95);
+  box(g, wood, -10.65, 0.36, 8.47, 14.7, 0.72, 0.3);
+  box(g, rail, -10.65, 0.76, 8.47, 14.7, 0.1, 0.36);
+  box(g, wood, -3.39, 0.36, 10.5, 0.32, 0.72, 4.36);
+  // Raised planters with alternating rows of leafy greens and red tomatoes.
+  for (const z of [1.9, 5.95, 10]) {
+    const bed = group(g, 50.6, -1.8, z);
+    box(bed, wood, 0, 0.2, 0, 7.4, 0.41, 1.58);
+    box(bed, 0x523249, 0, 0.42, 0, 7.15, 0.08, 1.28);
+    for (const side of [-1, 1])
+      box(bed, rail, 0, 0.42, 0.74 * side, 7.44, 0.18, 0.13);
+    for (let i = 0; i < 9; i++) {
+      const x = -3.14 + i * 0.79;
+      for (const d of [-1, 1])
+        ball(
+          bed,
+          i % 2 ? 0x78b846 : 0x3c994a,
+          x,
+          0.76,
+          d * 0.23,
+          0.32,
+          0.46,
+          0.22,
+          7,
+        ).rotation.x = d * 0.5;
+      ball(
+        bed,
+        z === 5.95 ? 0xff633e : 0xffd26b,
+        x,
+        0.91,
+        0.03,
+        0.225,
+        0.21,
+        0.22,
+        7,
+      );
+    }
+  }
+  for (let i = 0; i < 50; i++) {
+    const x = 33 + rand() * 24,
+      z = -21 + rand() * 33;
+    if (x > 45 && z > 0) continue;
+    for (let j = 0; j < 3; j++)
+      ball(
+        g,
+        j % 2 ? 0xffeea2 : 0xfcfff0,
+        x + rand() * 0.52,
+        heightAt(x) + 0.052,
+        z + rand() * 0.43,
+        0.076,
+        0.085,
+        0.076,
+        5,
+      );
+  }
+  // Mulch, deck, and entryway.
+  for (let i = 0; i < 130; i++)
     box(
       g,
       i % 2 ? 0xb97847 : 0xffc67a,
-      18 + rand() * 11.8,
-      0.017,
-      -9.5 + rand() * 15,
+      12 + rand() * 16.95,
+      0.007,
+      -8.9 + rand() * 18.26,
       0.12,
       0.012,
       0.055,
     ).rotation.y = rand() * PI;
-  }
-  for (let i = 0; i < 11; i++)
+  for (let i = 0; i < 6; i++)
     box(
       g,
       i % 2 ? cedar : 0xba754c,
-      24,
-      0.033,
-      5.45 + i * 0.48,
-      12,
-      0.06,
-      0.456,
+      18.4,
+      0.004,
+      12.75 + i * 0.5,
+      27.2,
+      0.025,
+      0.47,
     );
-  for (let i = 0; i < 26; i++)
-    box(g, wood, 18 + i * 0.461, 0.58, 10.36, 0.096, 1.19, 0.12);
-  box(g, cedar, 24, 1.25, 10.36, 12.2, 0.16, 0.22);
+  for (let i = 0; i < 55; i++)
+    box(g, wood, 4.8 + i * 0.501, 0.58, 15.46, 0.096, 1.19, 0.12);
+  box(g, cedar, 18.4, 1.25, 15.46, 27.2, 0.16, 0.22);
+  for (const x of [-2.98, 4.6]) {
+    box(g, wood, x, 0.6, 12.55, 0.34, 1.3, 0.34);
+    box(g, lit, x, 1.38, 12.55, 0.38, 0.23, 0.38);
+  }
   // Cedar fort with a ridge roof, ladder and wavy teal slide.
-  const fort = group(g, 20.05, 0, -6.34);
+  const fort = group(g, 15.6, 0, -5.45);
+  const canopy = group(scene, 15.6, 0, -5.45);
   for (const x of [-1.48, 1.48]) {
     for (const z of [-1.25, 1.25])
       box(fort, wood, x, 2.34, z, 0.21, 4.68, 0.21);
     const direction = Math.sign(x);
-    const roof = group(fort, x * 0.65, 5.38, 0);
+    const roof = group(canopy, x * 0.65, 5.38, 0);
     roof.rotation.z = -direction * 0.57;
     for (let i = 0; i < 9; i++)
       box(
@@ -759,9 +767,9 @@ export function park(scene) {
     box(fort, cedar, x, 2.87, -1.27, 0.245, 1.15, 0.14);
     if (Math.abs(x) > 0.93) box(fort, rail, x, 2.87, 1.25, 0.244, 1.16, 0.14);
   }
-  box(fort, rail, 0, 4.64, 1.3, 3.19, 0.19, 0.18);
+  box(canopy, rail, 0, 4.64, 1.3, 3.19, 0.19, 0.18);
   for (const x of [0.9, -0.9])
-    rod(fort, wood, [x, 4.71, 1.3], [0, 5.38, 1.3], 0.065);
+    rod(canopy, wood, [x, 4.71, 1.3], [0, 5.38, 1.3], 0.065);
   for (const x of [1.56, 2.75])
     rod(fort, wood, [x, 0.06, 1.85], [x, 2.35, 0], 0.096);
   for (let i = 0; i < 6; i++)
@@ -785,7 +793,7 @@ export function park(scene) {
       box(slab, 0x126775, x, 0.12, 0, 0.17, 0.41, l + 0.08);
   }
   // Two swings on a green A-frame.
-  const swings = group(g, 25.75, 0, -5.73);
+  const swings = group(g, 23.75, 0, -4.76);
   const green = 0x156352;
   for (const x of [-2.65, 2.65]) {
     for (const z of [-1.64, 1.64])
@@ -799,25 +807,25 @@ export function park(scene) {
     box(swings, 0x208799, x, 0.9, 0.21, 1.42, 0.19, 0.68, 0.08);
   }
   for (const x of [-15.1, -3.2, 3.2, 15.1]) {
-    box(g, 0x443357, x, 0.45, -9.03, 3.14, 0.8, 0.93, 0.1);
+    box(g, 0x443357, x, 0.45, -21.3, 3.14, 0.8, 0.93, 0.1);
     for (let j = -1; j <= 1; j++)
-      ball(g, j ? 0x40816d : 0x58997a, x + j, 1, -9.03, 0.69, 0.73, 0.61, 9);
+      ball(g, j ? 0x40816d : 0x58997a, x + j, 1, -21.3, 0.69, 0.73, 0.61, 9);
   }
   for (const x of [-16.8, -5, 5, 16.8]) {
-    cyl(g, post, x, 2.23, -9, 0.087, 0.114, 4.5);
-    cyl(g, post, x, 4.45, -9, 0.35, 0.25, 0.14);
-    cyl(g, lit, x, 4.86, -9, 0.33, 0.29, 0.71, 6);
-    cyl(g, post, x, 5.36, -9, 0.045, 0.5, 0.34, 6);
-    ball(g, gold, x, 5.58, -9, 0.105);
+    cyl(g, post, x, 2.23, -21.3, 0.087, 0.114, 4.5);
+    cyl(g, post, x, 4.45, -21.3, 0.35, 0.25, 0.14);
+    cyl(g, lit, x, 4.86, -21.3, 0.33, 0.29, 0.71, 6);
+    cyl(g, post, x, 5.36, -21.3, 0.045, 0.5, 0.34, 6);
+    ball(g, gold, x, 5.58, -21.3, 0.105);
   }
   // Hanging bulbs
   for (let side of [-1, 1]) {
     const point = (i) => [
       side * (5 + (11.8 * i) / 17),
       5.38 + (1.75 * i) / 17 - 1.14 * Math.sin((i * PI) / 17),
-      -9,
+      -21.3,
     ];
-    cyl(g, post, side * 16.8, 5.44, -9, 0.063, 0.063, 3.6);
+    cyl(g, post, side * 16.8, 5.44, -21.3, 0.063, 0.063, 3.6);
     for (let i = 0; i < 17; i++) {
       const a = point(i);
       rod(g, post, a, point(i + 1), 0.023, 5);
@@ -838,7 +846,7 @@ export function park(scene) {
     }
   }
   // Hoop
-  const h = group(g, 8, 0, -6.05);
+  const h = group(g, 6, 0, -5.25);
   box(h, post, 0, 2.03, -1.66, 0.235, 4.06, 0.25);
   box(h, 0x413477, 0, 1, -1.66, 0.53, 2, 0.52, 0.09);
   box(h, post, 0, 3.89, -1.3, 0.25, 0.19, 1.21);
@@ -862,7 +870,7 @@ export function park(scene) {
   }
   arc(h, cream, 0, 2.41, 0, 0.375, 0.018).rotation.x = PI / 2;
   // Soccer goal
-  const n = group(g, -8, 0, -7.2);
+  const n = group(g, -9, 0, -19.2);
   for (let i of [-1, 1]) {
     box(n, cream, i * 2.82, 1.34, 0, 0.155, 2.68, 0.155);
     rod(n, cream, [i * 2.82, 2.66, 0], [i * 2.82, 0, -1.28], 0.055);
@@ -873,4 +881,6 @@ export function park(scene) {
   for (let i = 0; i < 8; i++)
     box(n, cream, 0, i * 0.334, -1.28 + i * 0.16, 5.56, 0.035, 0.035);
   bake(g);
+  bake(canopy);
+  return canopy;
 }

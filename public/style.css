@@ -997,3 +997,144 @@ a {
     width: 18px;
   }
 }
+#previewMap,
+#openMap {
+  gap: 7px;
+  padding: 0 14px;
+}
+:is(#previewMap, #openMap) svg {
+  stroke-width: 2;
+  width: 20px;
+}
+#map {
+  width: min(96vw, 950px);
+  padding: clamp(14px, 3vw, 30px);
+  max-height: 93dvh;
+}
+#map h2 {
+  margin: 7px 0 16px;
+}
+#closeMap {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+}
+#atlas {
+  position: relative;
+  aspect-ratio: 2/1;
+  border-radius: 15px;
+  overflow: hidden;
+  container-type: inline-size;
+  box-shadow: 0 0 0 2px #fffbce4f;
+}
+#atlas canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+#atlas span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: white;
+  white-space: nowrap;
+  font: clamp(10px, 2.6cqw, 19px)/1.1 Lilita;
+  background: #1c173dcb;
+  padding: 0.42cqw 0.82cqw;
+  border-radius: 1.4cqw;
+}
+#atlas .railLabel {
+  left: 66%;
+  top: 57%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+#location {
+  color: var(--gold);
+  margin-top: 14px;
+  font-size: 17px;
+}
+#map p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+#jump {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #jump {
+    display: flex;
+    position: absolute;
+    right: calc(6vw + 90px);
+    width: 62px;
+    height: 62px;
+    bottom: calc(max(4.5vh, env(safe-area-inset-bottom)) + 54px);
+    border-radius: 50%;
+    font: 19px Lilita;
+    background: #433271dd;
+  }
+  #previewMap span,
+  #openMap span {
+    display: none;
+  }
+  #nav #previewMap,
+  #openMap {
+    padding: 0;
+    width: 37px;
+    height: 37px;
+  }
+}
+@media (max-width: 370px) {
+  #nav {
+    gap: 4px;
+  }
+  #nav button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #nav .round,
+  #nav #previewMap {
+    width: 34px;
+    height: 34px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  #emotes button {
+    width: 30px;
+  }
+  .controls {
+    gap: 4px;
+  }
+  #exit svg {
+    display: none;
+  }
+  #jump {
+    right: calc(5vw + 88px);
+    width: 54px;
+    height: 54px;
+    font-size: 16px;
+  }
+}
+@media (max-height: 540px) {
+  #map {
+    width: min(94vw, 148dvh);
+    padding: 14px 20px;
+  }
+  #map h2 {
+    font-size: 24px;
+    margin: 0 0 7px;
+  }
+  #map small,
+  #map p {
+    display: none;
+  }
+  #closeMap {
+    height: 32px;
+    width: 32px;
+    top: 6px;
+  }
+  #location {
+    font-size: 14px;
+    margin-top: 6px;
+  }
+}

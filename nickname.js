@@ -10,7 +10,7 @@ const filter = new RegExpMatcher({
   ...englishRecommendedTransformers,
 });
 const reserved =
-  /admin|official|moderator|support|owner|staff|system|developer|courtyard|^mod$|^you$|^guest$|^bic$|^player$|^coach$|^referee$|^imam$/;
+  /admin|official|moderator|support|owner|staff|system|developer|courtyard|backyard|^mod$|^you$|^guest$|^bic$|^player$|^coach$|^referee$|^imam$/;
 const unsafe =
   /porn|nude|nazi|sex|slur|horny|killurself|killyourself|whatsapp|telegram|snapchat|discord|followme|dmme|textme|callme|^kys$|^wtf$|^stfu$|^idiot$|^loser$|^damn$|^hell$|^stupid$|^jerk$|^lmao$|^dumb$|^moron$|^trash$|^ugly$|^crap$|^piss$|^fuk$|^poop$|^suck(s)?$/;
 export function checkName(value) {

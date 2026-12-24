@@ -1,4 +1,4 @@
-# Where the courtyard can go next
+# Where the backyard can go next
 
 These are ideas for discussion. Community feedback, available time and safety will guide what ships.
 

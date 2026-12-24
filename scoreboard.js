@@ -18,7 +18,8 @@ export async function playerKey(key) {
 }
 
 export class Scoreboard {
-  constructor(sql) {
+  constructor(sql, founderEntry) {
+    this.founder = Number(founderEntry) || 0;
     this.sql = sql;
     sql.exec(`CREATE TABLE IF NOT EXISTS scores (
       number INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -31,14 +32,40 @@ export class Scoreboard {
     this.refresh();
   }
 
+  // A labeled launch joke on one existing entry. Never alter earned points.
+  display({ number, points, hoops, name, nickname }) {
+    const bonus =
+      this.founder && number === this.founder && (name ?? nickname) === "Mazin"
+        ? 9999
+        : 0;
+    return {
+      number,
+      points: points + 2 * bonus,
+      hoops: hoops + bonus,
+      ...(bonus ? { bonus } : {}),
+    };
+  }
   refresh() {
     // Recheck saved names when the moderation policy changes.
-    this.top = Array.from(
+    const entries = Array.from(
       this.sql.exec(
         "SELECT number, nickname, points, hoops FROM scores ORDER BY points DESC, number LIMIT 10",
       ),
-      (row) => ({ ...row, nickname: checkName(row.nickname) || "" }),
     );
+    if (this.founder && !entries.some((e) => e.number === this.founder)) {
+      const [owner] = this.sql.exec(
+        "SELECT number, nickname, points, hoops FROM scores WHERE number=?",
+        this.founder,
+      );
+      if (owner) entries.push(owner);
+    }
+    this.top = entries
+      .map((row) => ({
+        ...this.display(row),
+        nickname: checkName(row.nickname) || "",
+      }))
+      .sort((a, b) => b.points - a.points || a.number - b.number)
+      .slice(0, 10);
   }
 
   restore(p) {
