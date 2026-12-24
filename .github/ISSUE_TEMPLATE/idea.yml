@@ -1,5 +1,5 @@
 name: Game idea
-description: Suggest an improvement for everyone in the courtyard.
+description: Suggest an improvement for everyone in the backyard.
 labels: [enhancement]
 body:
   - type: textarea

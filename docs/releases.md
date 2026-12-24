@@ -8,7 +8,7 @@
 
 ## Production
 
-The production Worker is `courtyard-mazin`. Keep the production branch set to `main`. The build runs tests and bundles the static site before Wrangler deploys. Do not connect fork builds to production data or give contributors production secrets.
+The public name is **Backyard**. Keep the existing GitHub URL, browser storage keys, SQLite namespace and Worker identifiers stable so returning players keep their scores. The production Worker is `courtyard-mazin`. Keep the production branch set to `main`. The build runs tests and bundles the static site before Wrangler deploys. Do not connect fork builds to production data or give contributors production secrets.
 
 After deployment verify HTTPS on both the apex and www, check `/count` and join from two browsers. Confirm shared scores, voluntary nicknames and numbered fallback. Use local Wrangler for automated scoring checks. On production, delete any test entry through the leaderboard before leaving. Never log WebSocket contents or include browser storage in a report. The LinkedIn forwarding rule must remain off.
 

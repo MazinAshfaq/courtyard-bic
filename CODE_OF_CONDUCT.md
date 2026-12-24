@@ -1,4 +1,4 @@
-# Courtyard community guidelines
+# Backyard community guidelines
 
 This is a shared space for youth, families, first-time programmers and experienced contributors. The same rules apply in the game, in GitHub discussions and during reviews.
 
