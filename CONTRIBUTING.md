@@ -1,4 +1,4 @@
-# Your first Courtyard contribution
+# Your first Backyard contribution
 
 Salam and welcome! Fixing an unclear instruction or improving one button is a great first contribution.
 

@@ -3,6 +3,7 @@
   "main": "server.js",
   "compatibility_date": "2026-02-01",
   "workers_dev": true,
+  "vars": { "FOUNDER_ENTRY": "1" },
   "routes": [
     { "pattern": "mazinashfaq.com/*", "zone_name": "mazinashfaq.com" },
     { "pattern": "www.mazinashfaq.com/*", "zone_name": "mazinashfaq.com" },
