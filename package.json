@@ -1,0 +1,30 @@
+{
+  "name": "courtyard-bic",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "npm run build && wrangler dev -c local.json",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "node --test test.mjs",
+    "format": "prettier --write .",
+    "check": "prettier --check .",
+    "test:e2e": "playwright test",
+    "serve:test": "wrangler dev --local -c local.json --port 8795 --show-interactive-dev-session=false"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "5.3.1",
+    "@fontsource/lilita-one": "5.3.1",
+    "obscenity": "0.4.6",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "wrangler": "4.177.0",
+    "ws": "8.23.4"
+  },
+  "license": "MIT"
+}

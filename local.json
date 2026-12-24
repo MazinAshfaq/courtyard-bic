@@ -1,0 +1,26 @@
+{
+  "name": "courtyard-mazin",
+  "main": "server.js",
+  "compatibility_date": "2026-02-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/live", "/count"]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PARK",
+        "class_name": "Courtyard"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["Courtyard"]
+    }
+  ]
+}

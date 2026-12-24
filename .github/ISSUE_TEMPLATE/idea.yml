@@ -1,0 +1,19 @@
+name: Game idea
+description: Suggest an improvement for everyone in the courtyard.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would the player be able to do?
+      description: Avoid personal information about yourself or other players.
+    validations:
+      required: true
+  - type: textarea
+    id: finish
+    attributes:
+      label: How should it work on touch and keyboard?
+  - type: textarea
+    id: safety
+    attributes:
+      label: How would we test it safely with two players?
