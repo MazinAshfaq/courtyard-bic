@@ -29,6 +29,13 @@ Use the map to find friends. The gold marker shows your position. You can land o
 
 ![Backyard map with the tree bed, entry, deck, back path, lower lawn and garden](docs/map.jpg)
 
+### Your first minute (on a phone)
+
+1. **Pick a jersey.** A nickname is optional — tap to start and you're in the backyard.
+2. **Head left.** The soccer pitch is the long field on the left; drag the left stick to run over.
+3. **Grab a ball.** Just walk into one — pickup and aim are automatic.
+4. **Score.** Carry it up to the goal and tap the right button to kick. Ball in the net? That's your first point. 🎉
+
 ## Play locally
 
 Install Node.js 24 and npm. No Cloudflare credentials are needed for local play.
