@@ -810,6 +810,29 @@ export function park(scene) {
     box(g, 0x443357, x, 0.45, -21.3, 3.14, 0.8, 0.93, 0.1);
     for (let j = -1; j <= 1; j++)
       ball(g, j ? 0x40816d : 0x58997a, x + j, 1, -21.3, 0.69, 0.73, 0.61, 9);
+    // Bright flowers on short stems along the front of each planter.
+    const petals = [0xff5d8f, 0xffc93c, 0xa17aff, 0xff6849];
+    for (let j = 0; j < 9; j++) {
+      const fx = x - 1.2 + j * 0.3,
+        fy = 1.28 + (j % 3) * 0.16,
+        fz = -20.78;
+      rod(g, 0x2e7d4f, [fx, 0.82, -21.05], [fx, fy, fz], 0.022, 5);
+      for (let p = 0; p < 5; p++) {
+        const a = (p * tau) / 5 + j * 0.35;
+        ball(
+          g,
+          petals[(j + (x > 0 ? 1 : 0)) % petals.length],
+          fx + Math.cos(a) * 0.085,
+          fy + Math.sin(a) * 0.085,
+          fz,
+          0.075,
+          0.075,
+          0.045,
+          7,
+        );
+      }
+      ball(g, 0xfff3b0, fx, fy, fz + 0.035, 0.055, 0.055, 0.04, 7);
+    }
   }
   for (const x of [-16.8, -5, 5, 16.8]) {
     cyl(g, post, x, 2.23, -21.3, 0.087, 0.114, 4.5);
